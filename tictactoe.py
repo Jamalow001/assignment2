@@ -1,5 +1,7 @@
 
-# Tic-Tac-Toe Game
+# Tic-Tac-Toe with AI (Minimax)
+
+import math
 
 def print_board(board):
     print("\n")
@@ -8,67 +10,97 @@ def print_board(board):
         print("-" * 9)
     print("\n")
 
-
-def check_winner(board, player):
-    # Check rows
+def is_winner(board, player):
+    # Rows
     for row in board:
         if all(cell == player for cell in row):
             return True
-
-    # Check columns
+    # Columns
     for col in range(3):
         if all(board[row][col] == player for row in range(3)):
             return True
-
-    # Check diagonals
+    # Diagonals
     if all(board[i][i] == player for i in range(3)):
         return True
-
     if all(board[i][2 - i] == player for i in range(3)):
         return True
-
     return False
 
-
 def is_board_full(board):
-    for row in board:
-        if " " in row:
-            return False
-    return True
+    return all(cell != " " for row in board for cell in row)
 
+def get_available_moves(board):
+    moves = []
+    for i in range(3):
+        for j in range(3):
+            if board[i][j] == " ":
+                moves.append((i, j))
+    return moves
 
-def tic_tac_toe():
-    board = [
-        [" ", " ", " "],
-        [" ", " ", " "],
-        [" ", " ", " "]
-    ]
+def minimax(board, depth, is_maximizing):
+    if is_winner(board, "O"):
+        return 1
+    if is_winner(board, "X"):
+        return -1
+    if is_board_full(board):
+        return 0
 
-    current_player = "X"
+    if is_maximizing:
+        best_score = -math.inf
+        for (i, j) in get_available_moves(board):
+            board[i][j] = "O"
+            score = minimax(board, depth + 1, False)
+            board[i][j] = " "
+            best_score = max(score, best_score)
+        return best_score
+    else:
+        best_score = math.inf
+        for (i, j) in get_available_moves(board):
+            board[i][j] = "X"
+            score = minimax(board, depth + 1, True)
+            board[i][j] = " "
+            best_score = min(score, best_score)
+        return best_score
+
+def best_move(board):
+    best_score = -math.inf
+    move = None
+    for (i, j) in get_available_moves(board):
+        board[i][j] = "O"
+        score = minimax(board, 0, False)
+        board[i][j] = " "
+        if score > best_score:
+            best_score = score
+            move = (i, j)
+    return move
+
+def tic_tac_toe_ai():
+    board = [[" " for _ in range(3)] for _ in range(3)]
+    print("Welcome to Tic-Tac-Toe!")
+    print("You are 'X', AI is 'O'")
+    print_board(board)
 
     while True:
-        print_board(board)
-
+        # Player Move
         try:
-            row = int(input(f"Player {current_player}, enter row (0-2): "))
-            col = int(input(f"Player {current_player}, enter column (0-2): "))
+            row = int(input("Enter row (0-2): "))
+            col = int(input("Enter column (0-2): "))
         except ValueError:
-            print("Invalid input. Please enter numbers only.")
+            print("Invalid input! Enter numbers only.")
             continue
 
         if row not in range(3) or col not in range(3):
-            print("Invalid position. Try again.")
+            print("Invalid position! Try again.")
             continue
-
         if board[row][col] != " ":
-            print("Position already taken. Try again.")
+            print("Position already taken! Try again.")
             continue
 
-        board[row][col] = current_player
+        board[row][col] = "X"
 
-        if check_winner(board, current_player):
+        if is_winner(board, "X"):
             print_board(board)
-            print(f"Player {current_player} wins!")
+            print("Congratulations! You win!")
             break
 
         if is_board_full(board):
@@ -76,7 +108,24 @@ def tic_tac_toe():
             print("It's a draw!")
             break
 
-        # Switch player
-        current_player = "O" if current_player == "X" else "X"
+        # AI Move
+        move = best_move(board)
+        if move:
+            board[move[0]][move[1]] = "O"
+            print(f"AI places 'O' at position {move[0]}, {move[1]}")
+        else:
+            # No moves left
+            print("It's a draw!")
+            break
 
+        print_board(board)
+
+        if is_winner(board, "O"):
+            print("AI wins! Better luck next time!")
+            break
+
+        if is_board_full(board):
+            print_board(board)
+            print("It's a draw!")
+            break
 
